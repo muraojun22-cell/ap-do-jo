@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>プロマネ科目A-2 音声スマート特訓</title>
+  <title>プロマネ午前2 音声スマート特訓</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="プロマネ特訓">
+  <meta name="apple-mobile-web-app-title" content="プロマネ午前2">
   <meta name="theme-color" content="#2563eb">
   
   <style>
@@ -216,4 +216,714 @@
       white-space: pre-line;
       margin-bottom: 16px;
     }
-    .explanation-title { font-
+    .explanation-title { font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+    .next-tap-area {
+      background: var(--primary); color: #ffffff; padding: 16px 20px;
+      border-radius: 12px; text-align: center; font-size: 1.05rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+    }
+    .tap-hint { text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
+    .audio-settings-card {
+      background: var(--card-bg); border-radius: var(--radius); padding: 10px 16px;
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .switch { position: relative; display: inline-block; width: 42px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+      background-color: var(--border); border-radius: 24px; transition: .3s;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+      background-color: white; border-radius: 50%; transition: .3s;
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.6); display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 1000; backdrop-filter: blur(4px);
+    }
+    .modal {
+      background: var(--card-bg); border-radius: var(--radius); padding: 24px; width: 100%;
+      max-width: 560px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .close-btn { font-size: 1.4rem; background: none; border: none; cursor: pointer; color: var(--text-muted); }
+    textarea.import-area {
+      width: 100%; height: 120px; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.8rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: var(--border); color: var(--text); border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+    .prompt-box { background: var(--bg); border: 1px solid var(--border); padding: 12px; border-radius: 8px; font-size: 0.82rem; line-height: 1.5; }
+    .wave-bar { width: 3px; height: 100%; background: var(--primary); border-radius: 3px; animation: wave 1s ease-in-out infinite alternate; }
+    @keyframes wave { 0% { height: 20%; } 100% { height: 100%; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="audio-unlock-banner" id="audio-unlock-banner" onclick="unlockAudio()">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-size:1.4rem;">🎧</span>
+      <span style="font-weight:700; font-size:0.95rem;">タップして音声学習スタート！</span>
+    </div>
+    <span style="font-size:0.85rem; font-weight:600; background:rgba(255,255,255,0.25); padding:4px 10px; border-radius:12px;">開始 ➔</span>
+  </div>
+
+  <header>
+    <div class="app-title">
+      <span>🎧 プロマネ午前2 音声特訓</span>
+      <span class="badge" id="exam-scope-badge">頻出厳選</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-replay-audio" title="音声をもう一度聞く">🔊</button>
+      <button class="icon-btn" id="btn-open-settings" title="データ管理・追加">⚙️</button>
+    </div>
+  </header>
+
+  <div class="stats-card">
+    <div class="stat-item"><div class="stat-val" id="stat-progress">1 / 10</div><div class="stat-lbl">進行</div></div>
+    <div class="stat-item"><div class="stat-val stat-correct" id="stat-correct">0</div><div class="stat-lbl">正解数</div></div>
+    <div class="stat-item"><div class="stat-val stat-wrong" id="stat-wrong">0</div><div class="stat-lbl">要復習</div></div>
+    <div class="stat-item"><div class="stat-val stat-rate" id="stat-rate">0%</div><div class="stat-lbl">正答率</div></div>
+  </div>
+
+  <div class="audio-settings-card">
+    <div style="display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:600;">
+      <label class="switch">
+        <input type="checkbox" id="toggle-voice" checked>
+        <span class="slider"></span>
+      </label>
+      <span id="voice-status-text">音声自動読み上げ ON</span>
+      <span class="speaking-indicator" id="speaking-wave" style="display:none; height:14px; gap:3px;">
+        <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+      </span>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; font-size:0.82rem; color:var(--text-muted);">
+      <label for="select-rate">速度:</label>
+      <select id="select-rate" style="background:var(--bg); color:var(--text); border:1px solid var(--border); padding:3px 6px; border-radius:6px; font-size:0.8rem;">
+        <option value="0.9">0.9x</option>
+        <option value="1.0" selected>1.0x</option>
+        <option value="1.2">1.2x</option>
+        <option value="1.4">1.4x</option>
+        <option value="1.7">1.7x</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mode-bar">
+    <button class="mode-pill active" data-mode="all">全問 (<span id="count-all">0</span>)</button>
+    <button class="mode-pill danger-pill" data-mode="review">🔥 間違えた問題のみ再出題 (<span id="count-review">0</span>)</button>
+    <button class="mode-pill" data-mode="unanswered">未解答 (<span id="count-unanswered">0</span>)</button>
+  </div>
+
+  <div class="quiz-card" id="quiz-card">
+    <div class="question-header">
+      <div class="meta-badges">
+        <span class="tag-badge" id="q-exam">2024年秋期</span>
+        <span class="tag-badge tag-category" id="q-category">プロジェクト統合マネジメント</span>
+        <span class="tag-badge" id="q-history-badge" style="display:none;"></span>
+      </div>
+      <button class="icon-btn" id="btn-stop-audio" style="width:30px; height:30px; font-size:0.8rem;" title="読み上げ停止">⏹️</button>
+    </div>
+
+    <div class="question-body" id="q-question">問題文が読み込まれます...</div>
+
+    <div class="options-grid" id="options-container"></div>
+
+    <div class="result-section" id="result-section">
+      <div class="result-banner" id="result-banner">
+        <span id="result-icon">🎉</span>
+        <span id="result-text">正解！</span>
+      </div>
+      <div class="explanation-box" id="explanation-box">
+        <div class="explanation-title">💡 解説</div>
+        <div id="explanation-content">解説内容</div>
+      </div>
+      <div class="next-tap-area" id="btn-next"><span>次の問題へ進む ➔</span></div>
+      <div class="tap-hint">※ 画面タップ または スペースキー で次へ進みます</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-size:1.15rem; font-weight:700;">⚙️ 問題管理・NotebookLM連携</div>
+      <button class="close-btn" id="btn-close-modal">✕</button>
+    </div>
+    <div>
+      <h4 style="margin-bottom:6px;">🤖 NotebookLMからプロマネ問題を追加</h4>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
+        NotebookLMのチャットに以下のプロンプトを貼ると、アプリ取り込み用JSONが出力されます。
+      </p>
+      <div class="prompt-box">
+        <code id="prompt-code" style="font-size:0.75rem; white-space:pre-wrap;">ノートブック内のプロマネ過去問から、5問選んで以下のJSONフォーマットのみを出力してください。
+[
+  {
+    "id": "PM2024-01",
+    "exam": "2024年秋期",
+    "qNum": 1,
+    "category": "プロジェクト統合マネジメント",
+    "question": "問題文...",
+    "options": [
+      {"key": "ア", "text": "選択肢1"},
+      {"key": "イ", "text": "選択肢2"},
+      {"key": "ウ", "text": "選択肢3"},
+      {"key": "エ", "text": "選択肢4"}
+    ],
+    "answer": "ア",
+    "explanation": "解説文..."
+  }
+]</code>
+        <button class="btn-secondary" id="btn-copy-prompt" style="margin-top:8px; width:100%; font-size:0.8rem;">📋 プロンプトをコピー</button>
+      </div>
+    </div>
+    <div>
+      <h4 style="margin-bottom:6px;">📥 問題JSONインポート</h4>
+      <textarea class="import-area" id="import-json-text" placeholder="ここにJSONを貼り付け"></textarea>
+      <button class="btn-primary" id="btn-do-import" style="margin-top:8px; width:100%;">追加インポートする</button>
+    </div>
+    <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <button class="btn-secondary" id="btn-export-data">📤 履歴バックアップ</button>
+      <button class="btn-danger" id="btn-reset-history">⚠️ 履歴リセット</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const INITIAL_QUESTIONS = [
+  {
+    "id": "PM2024A-01",
+    "exam": "2024年秋期",
+    "qNum": 1,
+    "category": "プロジェクト統合マネジメント",
+    "question": "プロジェクトチャーターに記述される事項として、最も適切なものはどれか。",
+    "options": [
+      {"key": "ア", "text": "詳細なアクティビティネットワーク図とWBS"},
+      {"key": "イ", "text": "プロジェクトの目的、主要な成果物、およびプロジェクトマネージャの権限"},
+      {"key": "ウ", "text": "個別の作業パッケージごとの詳細なコスト見積もりとリソース割り当て表"},
+      {"key": "エ", "text": "調達先選定のための詳細なRFP（提案依頼書）と評価基準"}
+    ],
+    "answer": "イ",
+    "explanation": "プロジェクトチャーターは、プロジェクトの存在を正式に承認し、プロジェクトマネージャに組織内リソースを適用する権限を与える文書です。高位レベルの目的、主要成果物、権限などが定義されます。"
+  },
+  {
+    "id": "PM2024A-02",
+    "exam": "2024年秋期",
+    "qNum": 2,
+    "category": "プロジェクトスケジュールマネジメント",
+    "question": "EVM（Earned Value Management）において、SV（スケジュール差異）がマイナス（SV < 0）、CV（コスト差異）がプラス（CV > 0）の場合の状態として、適切なものはどれか。",
+    "options": [
+      {"key": "ア", "text": "スケジュールは遅延しているが、コストは予算内に収まっている"},
+      {"key": "イ", "text": "スケジュールは順調だが、コストは超過している"},
+      {"key": "ウ", "text": "スケジュールもコストも超過している"},
+      {"key": "エ", "text": "スケジュールは前倒しで、コストも浮いている"}
+    ],
+    "answer": "ア",
+    "explanation": "SV = EV - PV < 0 は計画より遅延している（スケジュール遅れ）ことを示し、CV = EV - AC > 0 はコストが予算を下回っている（コスト内）ことを示します。"
+  },
+  {
+    "id": "PM2024A-03",
+    "exam": "2024年秋期",
+    "qNum": 3,
+    "category": "プロジェクト品質マネジメント",
+    "question": "パレート図の説明として、適切なものはどれか。",
+    "options": [
+      {"key": "ア", "text": "2つの特性間の相関関係や傾向を把握するために、データを散布してプロットする図"},
+      {"key": "イ", "text": "工程のばらつきが規格内に収まっているかを時系列で監視する図"},
+      {"key": "ウ", "text": "トラブルや不良などの項目別発生件数を集計し、降順に並べた棒グラフと累積比率の折れ線グラフを組み合わせた図"},
+      {"key": "エ", "text": "工程の全作業手順や流れを記号を用いて図式化したフローチャート"}
+    ],
+    "answer": "ウ",
+    "explanation": "パレート図は、不良やトラブルなどの要因別発生件数を大きい順に並べた棒グラフと、その累積比率の折れ線グラフを組み合わせたもので、主要な原因を特定するために使用されます。"
+  },
+  {
+    id: "PM2024A-04",
+    "exam": "2024年秋期",
+    "qNum": 4,
+    "category": "プロジェクトリスクマネジメント",
+    "question": "プロジェクトのリスク対応戦略のうち、「転嫁（Transfer）」に該当するものはどれか。",
+    "options": [
+      {"key": "ア", "text": "リスクの原因となる技術的難易度の高い仕様を別の安定した方式に変更する"},
+      {"key": "イ", "text": "リスク発生時のマイナスの影響を許容し、特段の事前対策を行わない"},
+      {"key": "ウ", "text": "サードパーティとの間で保険契約を締結したり、保証付きの契約を結ぶことでリスクの影響を他者に移転する"},
+      {"key": "エ", "text": "リスクの発生確率や影響度を低下させるために、テスト工程を増やす"}
+    ],
+    "answer": "ウ",
+    "explanation": "「転嫁」はリスクの財務上の影響を保険やサードパーティ（外部委託の保証等）に肩代わりさせることです。アは回避、イは受容、エは軽減に該当します。"
+  },
+  {
+    id: "PM2024A-05",
+    "exam": "2024年秋期",
+    "qNum": 5,
+    "category": "プロジェクト資源マネジメント",
+    "question": "タックマンモデル（チーム形成の5段階）の順序として、正しいものはどれか。",
+    options: [
+      {"key": "ア", "text": "形成期 → 混乱期 → 統一期 → 機能期 → 解散期"},
+      {"key": "イ", "text": "混乱期 → 形成期 → 機能期 → 統一期 → 解散期"},
+      {"key": "ウ", "text": "形成期 → 統一期 → 混乱期 → 機能期 → 解散期"},
+      {"key": "エ", "text": "機能期 → 形成期 → 混乱期 → 統一期 → 解散期"}
+    ],
+    "answer": "ア",
+    "explanation": "タックマンモデルの5段階は、形成期（Forming）→ 混乱期（Storming）→ 統一期（Norming）→ 機能期（Performing）→ 解散期（Adjourning）の順に進行します。"
+  },
+  {
+    id: "PM2024A-06",
+    "exam": "2024年春期",
+    "qNum": 6,
+    "category": "プロジェクト調達マネジメント",
+    "question": "ソフトウェア開発の受託契約において、請負契約と準委任契約の法的な違いに関する記述として、適切なものはどれか。",
+    options: [
+      {"key": "ア", "text": "請負契約では、受託者は仕事の完成義務を負い、成果物の引き渡しに対して報酬が支払われる"},
+      {"key": "イ", "text": "準委任契約では、受託者は必ずシステムを完成させなければならない法的義務を負う"},
+      {"key": "ウ", "text": "請負契約では、原則として作業従事者の労働時間に対して報酬が支払われる"},
+      {"key": "エ", "text": "準委任契約では、成果物に瑕疵があった場合の瑕疵担保責任が厳格に課される"}
+    ],
+    "answer": "ア",
+    "explanation": "請負契約は「仕事の完成」が目的であり完成義務を負います。一方、準委任契約は法律行為以外の事務の委託であり、善管注意義務を負いますが完成義務はありません。"
+  },
+  {
+    id: "PM2024A-07",
+    "exam": "2024年春期",
+    "qNum": 7,
+    "category": "プロジェクトスコープマネジメント",
+    "question": "プロジェクトの途中で顧客から仕様変更の要請があった場合、プロジェクトマネージャが最初に取るべき最も適切な行動はどれか。",
+    options: [
+      {"key": "ア", "text": "顧客との関係を悪化させないために、直ちに開発チームに指示して変更作業を開始する"},
+      {"key": "イ", "text": "変更がプロジェクトのスコープ、スケジュール、コスト、品質に与える影響を評価し、変更管理委員会等で正式な承認を得る"},
+      {"key": "ウ", "text": "契約違反になるため、一切の仕様変更を拒否する"},
+      {"key": "エ", "text": "プロジェクトマネージャの独断で承認し、予備費の範囲内で吸収する"}
+    ],
+    answer: "イ",
+    "explanation": "スコープ変更や要求事項の変更は、必ず影響分析を行い、公式な変更管理プロセス（CCB等の承認）を経て決定しなければなりません。"
+  },
+  {
+    id: "PM2024A-08",
+    "exam": "2024年春期",
+    "qNum": 8,
+    "category": "プロジェクトスケジュールマネジメント",
+    "question": "アローダイアグラム（PERT）の計算において、フロート（余裕時間）がゼロであるアクティビティを結んだ経路を何というか。",
+    options: [
+      {"key": "ア", "text": "クリティカルパス"},
+      {"key": "イ", "text": "ファストトラッキング"},
+      {"key": "ウ", "text": "クラッシングパス"},
+      {"key": "エ", "text": "ガントチャート"}
+    ],
+    answer: "ア",
+    "explanation": "全余裕時間がゼロ（または最小）で、プロジェクト全体の所要期間を決定する最長経路を「クリティカルパス」と呼びます。"
+  },
+  {
+    id: "PM2024A-09",
+    "exam": "2023年秋期",
+    "qNum": 9,
+    "category": "プロジェクトコストマネジメント",
+    "question": "EVMにおいて、CPI（費用効率指数）が 1.15 であった。この状態の解釈として正しいものはどれか。",
+    options: [
+      {"key": "ア", "text": "予算に対して効率よくコストが使われており、コストパフォーマンスが良い"},
+      {"key": "イ", "text": "コストが予算を上回ってオーバーしている"},
+      {"key": "ウ", "text": "スケジュールが予定より15%遅延している"},
+      {"key": "エ", "text": "プロジェクトが予定より15%早く完了する見込みである"}
+    ],
+    answer: "ア",
+    "explanation": "CPI = EV / AC です。1.15 > 1.0 なので、投じたコストに対して得られた成果のほうが大きく、予算効率が良い状態を示します。"
+  },
+  {
+    id: "PM2024A-10",
+    "exam": "2023年秋期",
+    "qNum": 10,
+    "category": "IT戦略・経営",
+    "question": "バランススコアカード（BSC）で用いられる4つの視点に含まれないものはどれか。",
+    options: [
+      {"key": "ア", "text": "財務の視点"},
+      {"key": "イ", "text": "顧客の視点"},
+      {"key": "ウ", "text": "競合他社の視点"},
+      {"key": "エ", "text": "学習と成長の視点"}
+    ],
+    answer: "ウ",
+    "explanation": "バランススコアカードの4つの視点は、「財務の視点」「顧客の視点」「業務プロセスの視点」「学習と成長の視点」です。競合他社の視点は含まれません。"
+  }
+];
+
+let questions = [];
+let filteredQuestions = [];
+let currentIndex = 0;
+let currentMode = 'all';
+let isAnswered = false;
+let voiceEnabled = true;
+let speechRate = 1.0;
+let audioUnlocked = false;
+let voiceSynthesis = window.speechSynthesis;
+let jpVoice = null;
+
+const STORAGE_HISTORY = 'pm_am2_history_v1';
+const STORAGE_CUSTOM = 'pm_am2_custom_v1';
+let learningHistory = {};
+
+function initVoices() {
+  if (!voiceSynthesis) return;
+  const voices = voiceSynthesis.getVoices();
+  jpVoice = voices.find(v => v.lang === 'ja-JP' || v.lang.startsWith('ja')) || null;
+}
+if (voiceSynthesis) {
+  voiceSynthesis.onvoiceschanged = initVoices;
+  initVoices();
+}
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  document.getElementById('audio-unlock-banner').classList.add('unlocked');
+  if (voiceSynthesis) {
+    const utter = new SpeechSynthesisUtterance("プロマネ学習を開始します");
+    utter.lang = 'ja-JP';
+    utter.volume = 0.8;
+    if (jpVoice) utter.voice = jpVoice;
+    utter.onend = () => { readCurrentQuestion(); };
+    voiceSynthesis.speak(utter);
+  }
+}
+
+async function loadData() {
+  try {
+    const res = await fetch('questions.json?t=' + Date.now());
+    if (res.ok) {
+      const externalQs = await res.json();
+      if (Array.isArray(externalQs) && externalQs.length > 0) {
+        questions = externalQs;
+      }
+    }
+  } catch (err) {}
+
+  if (!questions || questions.length === 0) {
+    questions = [...INITIAL_QUESTIONS];
+  }
+
+  try {
+    const c = localStorage.getItem(STORAGE_CUSTOM);
+    if (c) {
+      const customList = JSON.parse(c);
+      const existingIds = new Set(questions.map(q => q.id));
+      customList.forEach(cq => {
+        if (!existingIds.has(cq.id)) questions.push(cq);
+      });
+    }
+  } catch(e) {}
+
+  try {
+    const h = localStorage.getItem(STORAGE_HISTORY);
+    if (h) learningHistory = JSON.parse(h);
+  } catch(e) {}
+
+  updateFilter(currentMode);
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(STORAGE_HISTORY, JSON.stringify(learningHistory));
+  } catch(e) {}
+}
+
+function updateFilter(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+
+  if (mode === 'all') {
+    filteredQuestions = [...questions];
+  } else if (mode === 'review') {
+    filteredQuestions = questions.filter(q => {
+      const st = learningHistory[q.id];
+      return st && st.status === 'wrong';
+    });
+  } else if (mode === 'unanswered') {
+    filteredQuestions = questions.filter(q => !learningHistory[q.id]);
+  }
+
+  currentIndex = 0;
+  updateCounts();
+  displayQuestion();
+}
+
+function updateCounts() {
+  document.getElementById('count-all').textContent = questions.length;
+  const reviewCount = questions.filter(q => {
+    const st = learningHistory[q.id];
+    return st && st.status === 'wrong';
+  }).length;
+  const unansCount = questions.filter(q => !learningHistory[q.id]).length;
+  
+  document.getElementById('count-review').textContent = reviewCount;
+  document.getElementById('count-unanswered').textContent = unansCount;
+}
+
+function displayQuestion() {
+  const container = document.getElementById('options-container');
+  const resultSection = document.getElementById('result-section');
+  container.innerHTML = '';
+  resultSection.style.display = 'none';
+  isAnswered = false;
+
+  if (filteredQuestions.length === 0) {
+    document.getElementById('q-question').textContent = "該当する問題がありません。別のモードを選択するか、問題を追加してください。";
+    document.getElementById('q-exam').textContent = "-";
+    document.getElementById('q-category').textContent = "-";
+    document.getElementById('stat-progress').textContent = "0 / 0";
+    return;
+  }
+
+  if (currentIndex >= filteredQuestions.length) currentIndex = 0;
+  const q = filteredQuestions[currentIndex];
+
+  document.getElementById('q-exam').textContent = q.exam || 'プロマネ';
+  document.getElementById('q-category').textContent = q.category || '一般';
+  document.getElementById('q-question').textContent = q.question;
+  document.getElementById('stat-progress').textContent = `${currentIndex + 1} / ${filteredQuestions.length}`;
+
+  const histBadge = document.getElementById('q-history-badge');
+  const st = learningHistory[q.id];
+  if (st) {
+    histBadge.style.display = 'inline-block';
+    if (st.status === 'correct') {
+      histBadge.textContent = '🟢 正解済';
+      histBadge.style.background = 'var(--success-bg)';
+      histBadge.style.color = 'var(--success)';
+    } else {
+      histBadge.textContent = '🔥 要復習';
+      histBadge.style.background = 'var(--danger-bg)';
+      histBadge.style.color = 'var(--danger)';
+    }
+  } else {
+    histBadge.style.display = 'none';
+  }
+
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `
+      <span class="option-key">${opt.key}</span>
+      <span class="option-text">${opt.text}</span>
+    `;
+    btn.onclick = () => handleAnswer(opt.key, q.answer);
+    container.appendChild(btn);
+  });
+
+  updateStatsDisplay();
+  if (audioUnlocked && voiceEnabled) {
+    readCurrentQuestion();
+  }
+}
+
+function handleAnswer(selectedKey, correctKey) {
+  if (isAnswered) return;
+  isAnswered = true;
+
+  if (voiceSynthesis) voiceSynthesis.cancel();
+
+  const q = filteredQuestions[currentIndex];
+  const isCorrect = (selectedKey === correctKey);
+
+  learningHistory[q.id] = {
+    status: isCorrect ? 'correct' : 'wrong',
+    updatedAt: Date.now()
+  };
+  saveHistory();
+  updateCounts();
+
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach(btn => {
+    const key = btn.querySelector('.option-key').textContent;
+    btn.disabled = true;
+    if (key === correctKey) {
+      btn.classList.add('reveal-correct');
+    }
+    if (key === selectedKey && !isCorrect) {
+      btn.classList.add('selected-wrong');
+    }
+  });
+
+  const banner = document.getElementById('result-banner');
+  const icon = document.getElementById('result-icon');
+  const text = document.getElementById('result-text');
+  if (isCorrect) {
+    banner.className = 'result-banner correct';
+    icon.textContent = '🎉';
+    text.textContent = '正解です！';
+  } else {
+    banner.className = 'result-banner wrong';
+    icon.textContent = '❌';
+    text.textContent = `不正解（正解は ${correctKey}）`;
+  }
+
+  document.getElementById('explanation-content').textContent = q.explanation || '解説はありません。';
+  document.getElementById('result-section').style.display = 'block';
+  updateStatsDisplay();
+
+  if (voiceEnabled) {
+    const resText = isCorrect ? "正解です。" : `不正解です。正解は、${correctKey} です。`;
+    speakText(resText + " " + (q.explanation || ""));
+  }
+}
+
+function updateStatsDisplay() {
+  let totalAnswered = 0;
+  let correctCount = 0;
+  let wrongCount = 0;
+
+  Object.values(learningHistory).forEach(st => {
+    totalAnswered++;
+    if (st.status === 'correct') correctCount++;
+    if (st.status === 'wrong') wrongCount++;
+  });
+
+  const rate = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = wrongCount;
+  document.getElementById('stat-rate').textContent = rate + '%';
+}
+
+function speakText(text) {
+  if (!voiceSynthesis || !voiceEnabled) return;
+  voiceSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'ja-JP';
+  utter.rate = speechRate;
+  if (jpVoice) utter.voice = jpVoice;
+  
+  const wave = document.getElementById('speaking-wave');
+  utter.onstart = () => { wave.style.display = 'flex'; };
+  utter.onend = () => { wave.style.display = 'none'; };
+  utter.onerror = () => { wave.style.display = 'none'; };
+
+  voiceSynthesis.speak(utter);
+}
+
+function readCurrentQuestion() {
+  if (!voiceEnabled || filteredQuestions.length === 0) return;
+  const q = filteredQuestions[currentIndex];
+  let textToRead = `第 ${q.qNum || 1} 問。${q.question}。`;
+  q.options.forEach(opt => {
+    textToRead += ` 選択肢 ${opt.key}。${opt.text}。`;
+  });
+  speakText(textToRead);
+}
+
+document.getElementById('btn-next').onclick = () => {
+  currentIndex++;
+  if (currentIndex >= filteredQuestions.length) {
+    currentIndex = 0;
+  }
+  displayQuestion();
+};
+
+document.getElementById('btn-replay-audio').onclick = () => {
+  readCurrentQuestion();
+};
+
+document.getElementById('btn-stop-audio').onclick = () => {
+  if (voiceSynthesis) voiceSynthesis.cancel();
+  document.getElementById('speaking-wave').style.display = 'none';
+};
+
+document.getElementById('toggle-voice').onchange = (e) => {
+  voiceEnabled = e.target.checked;
+  document.getElementById('voice-status-text').textContent = voiceEnabled ? "音声自動読み上げ ON" : "音声自動読み上げ OFF";
+  if (!voiceEnabled && voiceSynthesis) {
+    voiceSynthesis.cancel();
+    document.getElementById('speaking-wave').style.display = 'none';
+  }
+};
+
+document.getElementById('select-rate').onchange = (e) => {
+  speechRate = parseFloat(e.target.value);
+};
+
+document.querySelectorAll('.mode-pill').forEach(btn => {
+  btn.onclick = () => {
+    updateFilter(btn.dataset.mode);
+  };
+});
+
+document.getElementById('btn-open-settings').onclick = () => {
+  document.getElementById('settings-modal').style.display = 'flex';
+};
+document.getElementById('btn-close-modal').onclick = () => {
+  document.getElementById('settings-modal').style.display = 'none';
+};
+
+document.getElementById('btn-copy-prompt').onclick = () => {
+  const codeText = document.getElementById('prompt-code').textContent;
+  navigator.clipboard.writeText(codeText).then(() => {
+    alert('プロンプトをコピーしました！NotebookLMに貼り付けてください。');
+  });
+};
+
+document.getElementById('btn-do-import').onclick = () => {
+  const raw = document.getElementById('import-json-text').value.trim();
+  try {
+    const imported = JSON.parse(raw);
+    if (!Array.isArray(imported)) throw new Error("JSONが配列ではありません");
+    
+    let currentCustom = [];
+    try {
+      const c = localStorage.getItem(STORAGE_CUSTOM);
+      if (c) currentCustom = JSON.parse(c);
+    } catch(e) {}
+
+    const existingIds = new Set(currentCustom.map(q => q.id));
+    let addedCount = 0;
+    imported.forEach(q => {
+      if (q.id && q.question && q.options && q.answer) {
+        if (!existingIds.has(q.id)) {
+          currentCustom.push(q);
+          addedCount++;
+        }
+      }
+    });
+
+    localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(currentCustom));
+    alert(`${addedCount}問の新しい問題を追加しました！`);
+    document.getElementById('settings-modal').style.display = 'none';
+    document.getElementById('import-json-text').value = '';
+    loadData();
+  } catch(err) {
+    alert('JSONの解析に失敗しました。フォーマットを確認してください。\n' + err.message);
+  }
+};
+
+document.getElementById('btn-reset-history').onclick = () => {
+  if (confirm('学習履歴をすべてリセットしますか？')) {
+    learningHistory = {};
+    localStorage.removeItem(STORAGE_HISTORY);
+    updateCounts();
+    displayQuestion();
+    alert('学習履歴をリセットしました。');
+    document.getElementById('settings-modal').style.display = 'none';
+  }
+};
+
+document.getElementById('btn-export-data').onclick = () => {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(learningHistory, null, 2));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", "pm_am2_learning_history.json");
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && isAnswered) {
+    e.preventDefault();
+    document.getElementById('btn-next').click();
+  }
+});
+
+loadData();
+</script>
+</body>
+</html>
