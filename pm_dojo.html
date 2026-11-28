@@ -2,295 +2,218 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>プロジェクトマネージャ 科目A-2 過去問道場</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>プロマネ科目A-2 音声スマート特訓</title>
+  
+  <!-- PWA & Mobile Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="プロマネ特訓">
+  <meta name="theme-color" content="#2563eb">
+  
   <style>
     :root {
       --primary: #2563eb;
+      --primary-dark: #1d4ed8;
       --primary-light: #dbeafe;
       --success: #16a34a;
       --success-bg: #dcfce7;
       --danger: #dc2626;
       --danger-bg: #fee2e2;
+      --warning: #d97706;
       --bg: #f8fafc;
       --card-bg: #ffffff;
       --text: #0f172a;
       --text-muted: #64748b;
       --border: #e2e8f0;
-      --radius: 12px;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --primary: #3b82f6;
+        --primary-dark: #60a5fa;
         --primary-light: #1e293b;
         --success: #22c55e;
         --success-bg: #14532d;
         --danger: #ef4444;
         --danger-bg: #7f1d1d;
-        --bg: #0f172a;
+        --warning: #f59e0b;
+        --bg: #0b1329;
         --card-bg: #1e293b;
         --text: #f8fafc;
         --text-muted: #94a3b8;
         --border: #334155;
+        --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
       }
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
-    .container { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 14px; }
-    header { background: var(--card-bg); border-radius: var(--radius); padding: 16px 20px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-bottom: max(32px, env(safe-area-inset-bottom));
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .audio-unlock-banner {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+    }
+    .audio-unlock-banner.unlocked { display: none !important; }
+    header {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
     .app-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .app-title span { background: var(--primary-light); color: var(--primary); font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; font-weight: 600; }
-    
-    .stats-card { background: var(--card-bg); border-radius: var(--radius); padding: 12px 16px; border: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
-    .stat-val { font-size: 1.1rem; font-weight: 800; }
-    .stat-lbl { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
-    .c-green { color: var(--success); }
-    .c-red { color: var(--danger); }
-    .c-blue { color: var(--primary); }
-
-    .mode-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-    .mode-pill { background: var(--card-bg); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-    .mode-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .quiz-card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
-    .q-header { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); }
-    .q-text { font-size: 1rem; font-weight: 600; line-height: 1.5; }
-    .options { display: flex; flex-direction: column; gap: 8px; }
-    .opt-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; text-align: left; cursor: pointer; transition: 0.15s; }
-    .opt-btn:hover { border-color: var(--primary); background: var(--primary-light); }
-    .opt-btn.correct { background: var(--success-bg); border-color: var(--success); color: var(--success); font-weight: 700; }
-    .opt-btn.wrong { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
-
-    .explanation { background: var(--bg); border-left: 4px solid var(--primary); padding: 12px; border-radius: 6px; font-size: 0.85rem; line-height: 1.5; display: none; }
-    .explanation.show { display: block; }
-
-    .nav-bar { display: flex; gap: 10px; }
-    .nav-btn { flex: 1; padding: 12px; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; font-size: 0.9rem; }
-    .btn-sec { background: var(--border); color: var(--text); }
-    .btn-pri { background: var(--primary); color: #fff; }
-  </style>
-</head>
-<body>
-<div class="container">
-  <header>
-    <div class="app-title">プロマネ過去問道場 <span>科目A-2</span></div>
-  </header>
-
-  <div class="stats-card">
-    <div><div class="stat-val" id="sTotal">0</div><div class="stat-lbl">回答数</div></div>
-    <div><div class="stat-val c-green" id="sCorrect">0</div><div class="stat-lbl">正解</div></div>
-    <div><div class="stat-val c-red" id="sWrong">0</div><div class="stat-lbl">不正解</div></div>
-    <div><div class="stat-val c-blue" id="sRate">0%</div><div class="stat-lbl">正答率</div></div>
-  </div>
-
-  <div class="mode-bar">
-    <div class="mode-pill active" data-filter="all">全問題</div>
-    <div class="mode-pill" data-filter="pmbok">PMBOK・統合</div>
-    <div class="mode-pill" data-filter="evm">EVM・スケジュール</div>
-    <div class="mode-pill" data-filter="quality">品質・リスク</div>
-    <div class="mode-pill" data-filter="strategy">IT戦略・法務</div>
-  </div>
-
-  <div class="quiz-card">
-    <div class="q-header">
-      <span id="qTag">カテゴリ</span>
-      <span id="qProg">Q 1 / 10</span>
-    </div>
-    <div class="q-text" id="qText">読み込み中...</div>
-    <div class="options" id="optList"></div>
-    <div class="explanation" id="expBox"></div>
-  </div>
-
-  <div class="nav-bar">
-    <button class="nav-btn btn-sec" id="prevBtn">前へ</button>
-    <button class="nav-btn btn-pri" id="nextBtn">次へ</button>
-  </div>
-</div>
-
-<script>
-const questions = [
-  {
-    id: 1, category: "evm", tag: "EVM",
-    question: "EVM（Earned Value Management）において、SV（スケジュール差異）がマイナス（SV < 0）、CV（コスト差異）がプラス（CV > 0）の場合の状態として、適切なものはどれか。",
-    options: [
-      "ア：スケジュールは遅延しているが、予算は内に収まっている",
-      "イ：スケジュールは順調だが、コストは超過している",
-      "ウ：スケジュールもコストも超過している",
-      "エ：スケジュールは前倒しで、コストも浮いている"
-    ],
-    answer: 0,
-    explanation: "SV = EV - PV < 0 は計画より遅れ。CV = EV - AC > 0 はコストが予算を下回っている（予算内）。よってアが正解。"
-  },
-  {
-    id: 2, category: "pmbok", tag: "プロジェクト統合",
-    question: "プロジェクトチャーターに記述される事項として、最も適切なものはどれか。",
-    options: [
-      "ア：詳細なアクティビティネットワーク図とWBS",
-      "イ：プロジェクトの目的、主要な成果物、およびプロジェクトマネージャの権限",
-      "ウ：個別の作業パッケージごとの詳細なコスト見積もり",
-      "エ：調達先選定のための詳細なRFP（提案依頼書）"
-    ],
-    answer: 1,
-    explanation: "プロジェクトチャーターはプロジェクトの存在を正式に承認し、PMにリソースを割り当てる権限を与える高位文書。目的、成果物、PMの権限などが記載される。"
-  },
-  {
-    id: 3, category: "quality", tag: "品質管理",
-    question: "パレート図の説明として、適切なものはどれか。",
-    options: [
-      "ア：2つの特性間の相関関係や傾向を把握するためにデータをプロットする図",
-      "イ：工程のばらつきが規格内に収まっているかを時系列で監視する図",
-      "ウ：トラブルや不良の項目別発生件数を降順に並べた棒グラフと累積比率の折れ線グラフを組み合わせた図",
-      "エ：工程の全作業手順や流れを記号を用いて図式化したフローチャート"
-    ],
-    answer: 2,
-    explanation: "パレート図は不良品やトラブルの原因別件数を大きい順に並べた棒グラフと累積割合の折れ線グラフで構成され、重要度の高い原因を特定するのに用いる。"
-  },
-  {
-    id: 4, category: "risk", tag: "リスクマネジメント",
-    question: "プロジェクトのリスク対応戦略のうち、「転嫁（Transfer）」に該当するものはどれか。",
-    options: [
-      "ア：リスクの原因となる技術的難易度の高い仕様を別の安定した方式に変更する",
-      "イ：リスク発生時のマイナスの影響を許容し、特段の事前対策を行わない",
-      "ウ：サードパーティとの間で保険契約を締結したり、保証付きの契約を結ぶことでリスクの影響を他者に移転する",
-      "エ：リスクの発生確率や影響度を低下させるためにテスト工程を増やす"
-    ],
-    answer: 2,
-    explanation: "「転嫁」はリスクの財務上の影響を保険や外部委託の保証等に肩代わりさせること。アは回避、イは受容、エは軽減。"
-  },
-  {
-    id: 5, category: "strategy", tag: "IT戦略・評価",
-    question: "バランススコアカード（BSC）で用いられる4つの視点に含まれないものはどれか。",
-    options: [
-      "ア：財務の視点",
-      "イ：顧客の視点",
-      "ウ：競合他社の視点",
-      "エ：学習と成長の視点"
-    ],
-    answer: 2,
-    explanation: "BSCの4つの視点は「財務の視点」「顧客の視点」「業務プロセスの視点」「学習と成長の視点」。競合他社の視点は含まれない。"
-  },
-  {
-    id: 6, category: "pmbok", tag: "スケジュール",
-    question: "アローダイアグラム（PERT）の計算において、フロート（余裕時間）がゼロであるアクティビティを結んだ経路を何というか。",
-    options: [
-      "ア：クリティカルパス",
-      "イ：ファストトラッキング",
-      "ウ：クラッシングパス",
-      "エ：ガントチャート"
-    ],
-    answer: 0,
-    explanation: "全余裕時間がゼロ（または最小）で、プロジェクト全体の所要期間を決定する最長経路をクリティカルパスという。"
-  },
-  {
-    id: 7, category: "quality", tag: "品質・テスト",
-    question: "ソフトウェアテストの技法のうち、ブラックボックステストに分類されるものはどれか。",
-    options: [
-      "ア：制御フローテスト",
-      "イ：命令網羅テスト",
-      "ウ：同値分割・境界値分析テスト",
-      "エ：条件網羅テスト"
-    ],
-    answer: 2,
-    explanation: "同値分割や境界値分析は、内部構造を考慮せず外部仕様（入力と出力）に基づいてテストケースを設計するブラックボックステスト。"
-  },
-  {
-    id: 8, category: "evm", tag: "EVM",
-    question: "EVMにおいて、CPI（費用効率指数）が 1.15 であった。この状態の解釈として正しいものはどれか。",
-    options: [
-      "ア：予算に対して効率よくコストが使われており、コストパフォーマンスが良い",
-      "イ：コストが予算を上回ってオーバーしている",
-      "ウ：スケジュールが予定より15%遅延している",
-      "エ：プロジェクトが予定より15%早く完了する見込みである"
-    ],
-    answer: 0,
-    explanation: "CPI = EV / AC。1.15 > 1.0 なので、投じたコストに対して得られた成果が大きく、予算効率が良い。"
-  },
-  {
-    id: 9, category: "strategy", tag: "調達・契約",
-    question: "ソフトウェア開発の受託契約において、請負契約と準委任契約の法的な違いに関する記述として、適切なものはどれか。",
-    options: [
-      "ア：請負契約では、受託者は仕事の完成義務を負い、成果物の引き渡しに対して報酬が支払われる",
-      "イ：準委任契約では、受託者は必ずシステムを完成させなければならない法的義務を負う",
-      "ウ：請負契約では、原則として作業従事者の労働時間に対して報酬が支払われる",
-      "エ：準委任契約では、成果物に瑕疵があった場合の瑕疵担保責任が厳格に課される"
-    ],
-    answer: 0,
-    explanation: "請負契約は仕事の完成が目的（完成義務あり）。準委任契約は事務の委託であり善管注意義務を負うが完成義務はない。"
-  },
-  {
-    id: 10, category: "risk", tag: "変更管理",
-    question: "プロジェクトの途中で顧客から仕様変更の要請があった場合、プロジェクトマネージャが最初に取るべき最も適切な行動はどれか。",
-    options: [
-      "ア：顧客との関係を悪化させないために直ちに開発チームに指示して変更作業を開始する",
-      "イ：変更がスコープ、スケジュール、コスト、品質に与える影響を評価し、変更管理委員会等で正式な承認を得る",
-      "ウ：契約違反になるため一切の仕様変更を拒否する",
-      "エ：プロジェクトマネージャの独断で承認し予算の範囲内で吸収する"
-    ],
-    answer: 1,
-    explanation: "スコープ変更や要求事項の変更は、必ず影響分析を行い、公式な変更管理プロセスを経て決定する。"
-  }
-];
-
-let idx = 0, filter = 'all', list = [...questions];
-let stats = { total: 0, correct: 0, wrong: 0 };
-
-const $ = id => document.getElementById(id);
-
-function load() {
-  const q = list[idx];
-  $('qTag').textContent = q.tag;
-  $('qProg').textContent = `Q ${idx + 1} / ${list.length}`;
-  $('qText').textContent = q.question;
-  
-  const optList = $('optList');
-  optList.innerHTML = '';
-  $('expBox').classList.remove('show');
-  $('expBox').textContent = q.explanation;
-
-  q.options.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'opt-btn';
-    btn.textContent = opt;
-    btn.onclick = () => answer(i, q.answer);
-    optList.appendChild(btn);
-  });
-}
-
-function answer(selected, correct) {
-  const btns = $('optList').querySelectorAll('.opt-btn');
-  btns.forEach((b, i) => {
-    b.disabled = true;
-    if (i === correct) b.classList.add('correct');
-    else if (i === selected) b.classList.add('wrong');
-  });
-
-  stats.total++;
-  if (selected === correct) stats.correct++;
-  else stats.wrong++;
-  
-  $('sTotal').textContent = stats.total;
-  $('sCorrect').textContent = stats.correct;
-  $('sWrong').textContent = stats.wrong;
-  $('sRate').textContent = (Math.round((stats.correct / stats.total) * 100)) + '%';
-  
-  $('expBox').classList.add('show');
-}
-
-document.querySelectorAll('.mode-pill').forEach(pill => {
-  pill.onclick = e => {
-    document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
-    e.target.classList.add('active');
-    filter = e.target.dataset.filter;
-    list = filter === 'all' ? [...questions] : questions.filter(q => q.category === filter);
-    idx = 0;
-    load();
-  };
-});
-
-$('prevBtn').onclick = () => { if (idx > 0) { idx--; load(); } };
-$('nextBtn').onclick = () => { idx = (idx + 1) % list.length; load(); };
-
-load();
-</script>
-</body>
-</html>
+    .app-title span.badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    button.icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+    .stats-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .stat-item .stat-val { font-size: 1.2rem; font-weight: 800; }
+    .stat-item .stat-lbl { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+    .stat-correct { color: var(--success); }
+    .stat-wrong { color: var(--danger); }
+    .stat-rate { color: var(--primary); }
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px;
+      scrollbar-width: none;
+    }
+    .mode-bar::-webkit-scrollbar { display: none; }
+    .mode-pill {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 24px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-pill.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .mode-pill.danger-pill.active { background: var(--danger); border-color: var(--danger); }
+    .quiz-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .question-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .meta-badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .tag-badge { font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 6px; background: var(--border); color: var(--text); }
+    .tag-category { background: var(--primary-light); color: var(--primary); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .question-body { font-size: 1.02rem; line-height: 1.68; font-weight: 500; white-space: pre-line; }
+    .options-grid { display: flex; flex-direction: column; gap: 10px; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: all 0.15s ease-out;
+      width: 100%;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+    .option-key {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 8px; background: var(--border);
+      color: var(--text); font-weight: 800; font-size: 0.9rem; flex-shrink: 0; margin-top: 1px;
+    }
+    .option-text { flex: 1; }
+    .option-btn.selected-correct, .option-btn.reveal-correct { border-color: var(--success) !important; background: var(--success-bg) !important; }
+    .option-btn.selected-correct .option-key, .option-btn.reveal-correct .option-key { background: var(--success); color: #fff; }
+    .option-btn.selected-wrong { border-color: var(--danger) !important; background: var(--danger-bg) !important; }
+    .option-btn.selected-wrong .option-key { background: var(--danger); color: #fff; }
+    .result-section { display: none; border-top: 1px dashed var(--border); padding-top: 16px; animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .result-banner { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 800; margin-bottom: 12px; }
+    .result-banner.correct { color: var(--success); }
+    .result-banner.wrong { color: var(--danger); }
+    .explanation-box {
+      background: var(--bg);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-line;
+      margin-bottom: 16px;
+    }
+    .explanation-title { font-
