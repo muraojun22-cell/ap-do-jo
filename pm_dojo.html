@@ -195,6 +195,34 @@
     .stat-wrong { color: var(--danger); }
     .stat-rate { color: var(--primary); }
 
+    .round-notice {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1.5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.45;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .round-notice-body { flex: 1; }
+    .round-notice-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
     .quiz-card {
       background: var(--card-bg);
       border-radius: var(--radius);
@@ -422,6 +450,12 @@
     <div class="stat-item"><span class="stat-lbl">正解</span><span class="stat-val stat-correct" id="stat-correct">0</span></div>
     <div class="stat-item"><span class="stat-lbl">復習</span><span class="stat-val stat-wrong" id="stat-wrong">0</span></div>
     <div class="stat-item"><span class="stat-lbl">正答率</span><span class="stat-val stat-rate" id="stat-rate">0%</span></div>
+  </div>
+
+  <!-- 1周完了・再開お知らせバナー -->
+  <div class="round-notice" id="round-notice" role="status" aria-live="polite">
+    <div class="round-notice-body" id="round-notice-text"></div>
+    <button class="round-notice-close" id="btn-close-notice" type="button" aria-label="閉じる">✕</button>
   </div>
 
   <div class="quiz-card" id="quiz-card">
@@ -680,7 +714,7 @@ function updateNavButtons() {
     btn.disabled = empty || currentIndex <= 0;
   });
   nextBtns.forEach(btn => {
-    btn.disabled = empty || filteredQuestions.length <= 1;
+    btn.disabled = empty;
   });
 }
 
@@ -770,6 +804,7 @@ function displayQuestion() {
 function handleAnswer(selectedKey, correctKey) {
   if (isAnswered) return;
   isAnswered = true;
+  hideRoundNotice();
 
   const q = filteredQuestions[currentIndex];
   const isAllCorrect = (correctKey === '*');
@@ -840,18 +875,47 @@ function updateStatsDisplay() {
   document.getElementById('stat-rate').textContent = rate + '%';
 }
 
+function showRoundNotice(message) {
+  const el = document.getElementById('round-notice');
+  const txt = document.getElementById('round-notice-text');
+  txt.textContent = message;
+  el.style.display = 'flex';
+}
+
+function hideRoundNotice() {
+  const el = document.getElementById('round-notice');
+  if (el) el.style.display = 'none';
+}
+
 function goNext() {
-  if (filteredQuestions.length <= 1) return;
-  currentIndex++;
-  if (currentIndex >= filteredQuestions.length) {
-    currentIndex = 0;
+  if (filteredQuestions.length === 0) return;
+
+  if (currentIndex + 1 >= filteredQuestions.length) {
+    applyFilters(false);
+    if (filteredQuestions.length > 0) {
+      const modeSuffix =
+        settings.selectedMode === 'wrong_or_unanswered'
+          ? `（対象: 間違えた問題・未解答 ${filteredQuestions.length}問）`
+          : settings.selectedMode === 'wrong_first'
+            ? `（対象: 間違えた問題優先 ${filteredQuestions.length}問）`
+            : `（対象: 全${filteredQuestions.length}問）`;
+      showRoundNotice(`最後まで回答しました、はじめから再開いたします。${modeSuffix}`);
+    } else {
+      showRoundNotice('最後まで回答しました！対象年度の問題はすべて正解済みです🎉');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
   }
+
+  hideRoundNotice();
+  currentIndex++;
   displayQuestion();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function goPrev() {
   if (filteredQuestions.length === 0 || currentIndex <= 0) return;
+  hideRoundNotice();
   currentIndex--;
   displayQuestion();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -879,14 +943,19 @@ document.querySelectorAll('[data-nav="prev"]').forEach(btn => {
   btn.addEventListener('click', goPrev);
 });
 
+// Notice close button
+document.getElementById('btn-close-notice').addEventListener('click', hideRoundNotice);
+
 // Dropdowns (persist immediately)
 document.getElementById('select-year').addEventListener('change', (e) => {
+  hideRoundNotice();
   settings.selectedYear = e.target.value;
   saveSettings();
   applyFilters(true);
 });
 
 document.getElementById('select-mode').addEventListener('change', (e) => {
+  hideRoundNotice();
   settings.selectedMode = e.target.value;
   saveSettings();
   applyFilters(false);
@@ -914,6 +983,7 @@ document.getElementById('settings-modal').addEventListener('click', (e) => {
 
 document.getElementById('btn-reset-settings').onclick = () => {
   if (confirm('設定（対象年度・出題方法・進行位置）を初期状態にリセットしますか？\n※正誤の学習履歴は残ります。')) {
+    hideRoundNotice();
     settings = defaultSettings();
     localStorage.removeItem(STORAGE_SETTINGS);
     document.getElementById('select-year').value = settings.selectedYear;
@@ -926,6 +996,7 @@ document.getElementById('btn-reset-settings').onclick = () => {
 
 document.getElementById('btn-reset-history').onclick = () => {
   if (confirm('学習履歴と設定をすべてリセットしますか？')) {
+    hideRoundNotice();
     learningHistory = {};
     settings = defaultSettings();
     localStorage.removeItem(STORAGE_HISTORY);
