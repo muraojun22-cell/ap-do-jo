@@ -131,7 +131,7 @@
     }
     button.icon-btn:hover { border-color: var(--primary); }
 
-    /* 対象年度＋出題方法 1行バー */
+    /* 対象年度＋出題方法 1行バー（年度枠は約2/3幅＝1:2比率） */
     .controls-card {
       background: var(--card-bg);
       border-radius: var(--radius);
@@ -139,7 +139,7 @@
       box-shadow: var(--shadow);
       border: 1px solid var(--border);
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       gap: 8px;
       align-items: center;
     }
@@ -363,7 +363,6 @@
       white-space: pre-line;
       margin-bottom: 12px;
     }
-    .explanation-title { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
     .tap-hint { text-align: center; font-size: 0.74rem; color: var(--text-muted); margin-top: 8px; }
 
     .modal-overlay {
@@ -413,7 +412,7 @@
     <select class="control-select" id="select-mode" aria-label="出題方法">
       <option value="from_start">はじめから</option>
       <option value="wrong_first">間違えた問題から</option>
-      <option value="wrong_only">間違えた問題のみ</option>
+      <option value="wrong_or_unanswered">間違えた問題・未解答</option>
     </select>
   </div>
 
@@ -456,7 +455,6 @@
         <span id="result-text">正解！</span>
       </div>
       <div class="explanation-box" id="explanation-box">
-        <div class="explanation-title">💡 解説</div>
         <div id="explanation-content">解説内容</div>
       </div>
       <div class="nav-row" id="nav-in-result">
@@ -496,23 +494,23 @@ const STORAGE_HISTORY = 'pm_am2_history_v1';
 const STORAGE_SETTINGS = 'pm_am2_settings_v2';
 
 const SHORT_YEAR_LABELS = {
-  '2025_R07': 'R7秋 (2025)',
-  '2024_R06': 'R6秋 (2024)',
-  '2023_R05': 'R5秋 (2023)',
-  '2022_R04': 'R4秋 (2022)',
-  '2021_R03': 'R3秋 (2021)',
-  '2020_R02': 'R2秋 (2020)',
-  '2019_H31_R01': 'H31春 (2019)',
-  '2018_H30': 'H30春 (2018)',
-  '2017_H29': 'H29春 (2017)',
-  '2016_H28': 'H28春 (2016)',
-  '2015_H27': 'H27春 (2015)',
-  '2014_H26': 'H26春 (2014)',
-  '2013_H25': 'H25春 (2013)',
-  '2012_H24': 'H24春 (2012)',
-  '2011_H23': 'H23特別 (2011)',
-  '2010_H22': 'H22春 (2010)',
-  '2009_H21': 'H21春 (2009)'
+  '2025_R07': 'R7秋',
+  '2024_R06': 'R6秋',
+  '2023_R05': 'R5秋',
+  '2022_R04': 'R4秋',
+  '2021_R03': 'R3秋',
+  '2020_R02': 'R2秋',
+  '2019_H31_R01': 'H31春',
+  '2018_H30': 'H30春',
+  '2017_H29': 'H29春',
+  '2016_H28': 'H28春',
+  '2015_H27': 'H27春',
+  '2014_H26': 'H26春',
+  '2013_H25': 'H25春',
+  '2012_H24': 'H24春',
+  '2011_H23': 'H23特別',
+  '2010_H22': 'H22春',
+  '2009_H21': 'H21春'
 };
 
 let questions = [];
@@ -543,7 +541,9 @@ function loadSettings() {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         if (typeof parsed.selectedYear === 'string') settings.selectedYear = parsed.selectedYear;
-        if (['from_start', 'wrong_first', 'wrong_only'].includes(parsed.selectedMode)) {
+        if (parsed.selectedMode === 'wrong_only') {
+          settings.selectedMode = 'wrong_or_unanswered';
+        } else if (['from_start', 'wrong_first', 'wrong_or_unanswered'].includes(parsed.selectedMode)) {
           settings.selectedMode = parsed.selectedMode;
         }
         if (parsed.positions && typeof parsed.positions === 'object') {
@@ -583,7 +583,7 @@ function populateYearSelect() {
 
   const allOpt = document.createElement('option');
   allOpt.value = 'all';
-  allOpt.textContent = `全年度 (${questions.length}問)`;
+  allOpt.textContent = '全年度';
   select.appendChild(allOpt);
 
   const yearMap = new Map();
@@ -613,6 +613,10 @@ function updateModeSelectLabels() {
     const st = learningHistory[q.id];
     return st && st.status === 'wrong';
   }).length;
+  const wrongOrUnansCount = scopedQuestions.filter(q => {
+    const st = learningHistory[q.id];
+    return !st || st.status === 'wrong';
+  }).length;
 
   const modeSel = document.getElementById('select-mode');
   const opts = modeSel.options;
@@ -621,8 +625,8 @@ function updateModeSelectLabels() {
       opts[i].textContent = 'はじめから';
     } else if (opts[i].value === 'wrong_first') {
       opts[i].textContent = `間違えた問題から (${wrongCount})`;
-    } else if (opts[i].value === 'wrong_only') {
-      opts[i].textContent = `間違えた問題のみ (${wrongCount})`;
+    } else if (opts[i].value === 'wrong_or_unanswered') {
+      opts[i].textContent = `間違えた問題・未解答 (${wrongOrUnansCount})`;
     }
   }
   modeSel.value = settings.selectedMode;
@@ -648,10 +652,10 @@ function applyFilters(restoreSavedPos = true) {
       else correct.push(q);
     });
     filteredQuestions = [...wrong, ...unanswered, ...correct];
-  } else if (settings.selectedMode === 'wrong_only') {
+  } else if (settings.selectedMode === 'wrong_or_unanswered') {
     filteredQuestions = scopedQuestions.filter(q => {
       const st = learningHistory[q.id];
-      return st && st.status === 'wrong';
+      return !st || st.status === 'wrong';
     });
   }
 
@@ -695,8 +699,8 @@ function displayQuestion() {
     document.getElementById('q-history-badge').style.display = 'none';
     figWrap.style.display = 'none';
     document.getElementById('q-question').textContent =
-      settings.selectedMode === 'wrong_only'
-        ? 'この対象年度で間違えた問題はまだありません。「はじめから」または「間違えた問題から」を選択してください。'
+      settings.selectedMode === 'wrong_or_unanswered'
+        ? 'この対象年度の問題はすべて正解済みです！🎉 「はじめから」を選択すると全問をやり直せます。'
         : '該当する問題がありません。別の年度や出題方法を選択してください。';
     document.getElementById('stat-progress').textContent = '0/0';
     updateStatsDisplay();
